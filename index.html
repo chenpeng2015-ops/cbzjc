@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>中文错别字深度检查 · 语境理解终极版</title>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg: #f7f9fc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --primary: #4f46e5;
+            --primary-light: #eef2ff;
+            --accent: #f59e0b;
+            --error: #dc2626;
+            --success: #059669;
+            --shadow: 0 8px 30px rgba(0,0,0,0.05);
+            --radius: 16px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: linear-gradient(145deg, #f1f5f9, #ffffff); color: var(--text); line-height: 1.6; min-height: 100vh; }
+        .header { backdrop-filter: blur(20px); background: rgba(255,255,255,0.85); border-bottom: 1px solid var(--border); padding: 14px 0; position: sticky; top:0; z-index: 50; }
+        .header-inner { max-width: 1100px; margin:0 auto; padding:0 20px; display: flex; align-items: center; justify-content: space-between; }
+        .logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1.25rem; }
+        .logo-icon { width:36px; height:36px; background:linear-gradient(135deg,#4f46e5,#818cf8); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; }
+        .badge { background:var(--primary-light); color:var(--primary); padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:600; }
+        .container { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+        .card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); padding:24px 28px; margin-bottom:20px; }
+        .tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:10px; padding:4px; width:fit-content; margin-bottom:16px; }
+        .tab { padding:8px 18px; border-radius:8px; border:none; background:transparent; cursor:pointer; font-weight:500; color:var(--text); }
+        .tab.active { background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+        textarea { width:100%; min-height:240px; border:2px solid var(--border); border-radius:12px; padding:16px; font-size:0.95rem; line-height:1.8; resize:vertical; background:#fafbfc; }
+        textarea:focus { outline:none; border-color:var(--primary); background:#fff; }
+        .btn { padding:10px 22px; border-radius:24px; font-weight:600; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.2s; font-size:0.9rem; }
+        .btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 14px rgba(79,70,229,0.3); }
+        .btn-primary:hover { background:#4338ca; }
+        .btn-outline { background:#fff; border:2px solid #cbd5e1; color:var(--text); }
+        .btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+        .btn-success { background:var(--success); color:#fff; }
+        .result-area { display:none; }
+        .result-area.visible { display:block; }
+        .stats { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+        .stat-badge { padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600; }
+        .stat-error { background:#fee2e2; color:#b91c1c; }
+        .stat-dede { background:#fef3c7; color:#92400e; }
+        .stat-ok { background:#d1fae5; color:#065f46; }
+        .highlight-box { background:#fdfdfd; border:1px solid var(--border); border-radius:12px; padding:18px; line-height:2; white-space:pre-wrap; max-height:500px; overflow-y:auto; font-size:0.95rem; }
+        mark.typo { background:#fee2e2; color:#991b1b; border-bottom:2px wavy #ef4444; border-radius:3px; padding:2px 4px; cursor:pointer; }
+        mark.dede { background:#fef3c7; color:#92400e; border-bottom:2px dashed #f59e0b; border-radius:3px; padding:2px 4px; cursor:pointer; }
+        .error-list { list-style:none; margin-top:14px; }
+        .error-list li { padding:10px 14px; margin:6px 0; background:#fff; border:1px solid #fecaca; border-radius:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; cursor:pointer; }
+        .corrected-box { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin-top:16px; display:none; white-space:pre-wrap; }
+        .corrected-box.visible { display:block; }
+        .loading-overlay { position:fixed; inset:0; background:rgba(255,255,255,0.8); display:none; align-items:center; justify-content:center; z-index:100; }
+        .loading-overlay.visible { display:flex; }
+        .spinner { width:40px; height:40px; border:4px solid #e2e8f0; border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .toast { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; padding:10px 24px; border-radius:24px; z-index:200; opacity:0; transition:0.3s; }
+        .toast.show { opacity:1; }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="header-inner">
+        <div class="logo"><div class="logo-icon">🔍</div>中文错别字深度检查</div>
+        <span class="badge">✓ 语境语气理解 · 的得地专项</span>
+    </div>
+</header>
+
+<div class="container">
+    <div class="card">
+        <div class="tabs">
+            <button class="tab active" data-tab="paste">✏️ 粘贴文本</button>
+            <button class="tab" data-tab="upload">📁 上传 Word / PDF</button>
+        </div>
+        <div id="pasteArea">
+            <textarea id="textInput" placeholder="在此粘贴中文内容...&#10;示例：你知到那家新开的书店在那里吗？我经长去那里买书。"></textarea>
+            <span style="font-size:0.8rem;color:#94a3b8;" id="charCount">0 字</span>
+        </div>
+        <div id="uploadArea" style="display:none;">
+            <div id="uploadZone" style="border:2px dashed #cbd5e1; border-radius:12px; padding:40px; text-align:center; cursor:pointer;">
+                <div style="font-size:2.5rem;">📄</div>
+                <p><strong>点击或拖拽上传</strong> (.docx / .pdf)</p>
+                <input type="file" id="fileInput" accept=".docx,.pdf" hidden>
+            </div>
+            <div id="fileInfo" style="display:none; margin-top:10px;">📎 <span id="fileName"></span> <button id="removeFile">✕</button></div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+            <button class="btn btn-primary" id="checkBtn">🔍 智能检查</button>
+            <button class="btn btn-outline" id="sampleBtn">💡 加载示例</button>
+            <button class="btn btn-outline" id="clearBtn">🗑️ 清空</button>
+        </div>
+    </div>
+
+    <div class="card result-area" id="resultCard">
+        <div class="stats" id="statsRow"></div>
+        <div class="highlight-box" id="highlightedText"></div>
+        <ul class="error-list" id="errorList"></ul>
+        <div class="corrected-box" id="correctedOutput"></div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+            <button class="btn btn-success" id="applyAllBtn">✅ 一键修正</button>
+            <button class="btn btn-outline" id="copyBtn">📋 复制修正文本</button>
+            <button class="btn btn-outline" id="resetBtn">🔄 重新检查</button>
+        </div>
+    </div>
+</div>
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+    (function() {
+        const textInput = document.getElementById('textInput');
+        const charCount = document.getElementById('charCount');
+        const pasteArea = document.getElementById('pasteArea');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const resultCard = document.getElementById('resultCard');
+        const statsRow = document.getElementById('statsRow');
+        const highlightedText = document.getElementById('highlightedText');
+        const errorList = document.getElementById('errorList');
+        const correctedOutput = document.getElementById('correctedOutput');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const toast = document.getElementById('toast');
+
+        let currentOriginal = '';
+        let currentCorrected = '';
+        let allErrors = [];
+
+        // ========== 庞大的错别字词典 ==========
+        const typoDict = {
+            '在见':'再见','现再':'现在','在以':'在意','在来':'再来','在一次':'再一次','在不':'再不','在次':'再次','在说':'再说','在会':'再会','在等':'再等',
+            '做业':'作业','做工课':'做功课','作梦':'做梦','作朋友':'做朋友','作事':'做事','做文':'作文','做用':'作用','作工':'做工','作客':'做客','做品':'作品','做家':'作家','做风':'作风','做战':'作战','做为':'作为',
+            '经长':'经常','知到':'知道','认维':'认为','知织':'知识','依就':'依旧','己经':'已经','已前':'以前','即然':'既然','既使':'即使','那怕':'哪怕',
+            '买力':'卖力','侯车':'候车','干躁':'干燥','急燥':'急躁','烦燥':'烦躁','气慨':'气概','担误':'耽误','防碍':'妨碍',
+            '一股作气':'一鼓作气','迫不急待':'迫不及待','一如即往':'一如既往','九宵':'九霄','夜霄':'夜宵','弦律':'旋律','凑和':'凑合','罗嗦':'啰嗦',
+            '呕歌':'讴歌','璀灿':'璀璨','欣尝':'欣赏','赌搏':'赌博','开僻':'开辟','偏辟':'偏僻','松驰':'松弛','奔弛':'奔驰','精萃':'精粹','重迭':'重叠',
+            '渡假':'度假','恶梦':'噩梦','幅射':'辐射','粗旷':'粗犷','震憾':'震撼','浩翰':'浩瀚','峻工':'竣工','腊烛':'蜡烛','缭亮':'嘹亮','欧打':'殴打',
+            '篷松':'蓬松','消遥':'逍遥','装祯':'装帧','沉绽':'沉淀','贬眼':'眨眼','端祥':'端详','杀戳':'杀戮','痊癒':'痊愈','技俩':'伎俩','脉博':'脉搏',
+            '文皱皱':'文绉绉','坐位':'座位','座下来':'坐下来','像片':'相片','好象':'好像','照像':'照相','到低':'到底','报dao':'报道','尽然':'竟然','以经':'已经',
+            '坚苦':'艰苦','克苦':'刻苦','兴高彩烈':'兴高采烈','千均一发':'千钧一发','天翻地复':'天翻地覆','不记其数':'不计其数','直接了当':'直截了当',
+            '换然一新':'焕然一新','变本加利':'变本加厉','别出心才':'别出心裁','不曲不挠':'不屈不挠','惹事生非':'惹是生非','一愁莫展':'一筹莫展',
+            '穿流不息':'川流不息','自抱自弃':'自暴自弃','名子':'名字','年令':'年龄','身分':'身份','决对':'绝对','必竟':'毕竟','鬼计':'诡计','报怨':'抱怨',
+            '抱谦':'抱歉','道谦':'道歉','赔尝':'赔偿','忘想':'妄想','狂忘':'狂妄','按装':'安装','安祥':'安详','暗然':'黯然','奥密':'奥秘','巴蕉':'芭蕉',
+            '拔涉':'跋涉','白晰':'白皙','班驳':'斑驳','报筹':'报酬','爆乱':'暴乱','卑却':'卑怯','倍伴':'陪伴','被免':'避免','崩蹋':'崩塌','毕竞':'毕竟',
+            '编缉':'编辑','鞭斥':'鞭笞','变挂':'变卦','辩别':'辨别','标竿':'标杆','表帅':'表率','摈弃':'摈弃','病入膏盲':'病入膏肓','泊来品':'舶来品',
+            '博奕':'博弈','不防':'不妨','不落巢臼':'不落窠臼','步局':'布局','催毁':'摧毁','措词':'措辞','答辨':'答辩','大才小用':'大材小用','大姆指':'大拇指',
+            '眈误':'耽误','胆却':'胆怯','挡案':'档案','倒蛋':'捣蛋','抵毁':'诋毁','谛造':'缔造','惦量':'掂量','貂啄':'雕琢','调济':'调剂','谍血':'喋血',
+            '叮咬':'叮咬','顶盛':'鼎盛','渡假村':'度假村','恶运':'厄运','发楞':'发愣','法码':'砝码','蕃茄':'番茄','烦锁':'繁琐','防害':'妨害','分岐':'分歧',
+            '芬围':'氛围','愤发':'奋发','风彩':'风采','风糜':'风靡','蜂涌':'蜂拥','俘获':'俘获','幅圆':'幅员','辐度':'幅度','付予':'赋予','负作用':'副作用',
+            '复盖':'覆盖','覆没':'覆没','改弦更章':'改弦更张','甘败下风':'甘拜下风','高吭':'高亢','隔合':'隔阂','功击':'攻击','恭唯':'恭维','勾消':'勾销',
+            '估息':'姑息','孤辟':'孤僻','鼓惑':'蛊惑','故弄悬虚':'故弄玄虚','关健':'关键','贯例':'惯例','光采':'光彩','广茂':'广袤','规距':'规矩','鬼崇':'鬼祟',
+            '过份':'过分','含养':'涵养','寒喧':'寒暄','豪不':'毫不','好高鹜远':'好高骛远','和霭':'和蔼','合好':'和好','轰托':'烘托','宏愿':'弘愿','后选':'候选',
+            '胡涂':'糊涂','互连网':'互联网','华桥':'华侨','化装':'化妆','欢渡':'欢度','涣发':'焕发','惶论':'遑论','晃子':'幌子','汇萃':'荟萃','混肴':'混淆',
+            '活沷':'活泼','火暴':'火爆','积集':'积聚','辑拿':'缉拿','急流':'激流','记念':'纪念','加奖':'嘉奖','坚难':'艰难','拣选':'拣选','简炼':'简练',
+            '见谅':'见谅','建全':'健全','箭步':'健步','娇宠':'娇宠','骄健':'矫健','接恰':'接洽','揭制':'遏制','竭立':'竭力','解搀':'解馋','介怀':'介怀',
+            '禁固':'禁锢','经曲':'经典','惊蜇':'惊蛰','精练':'精炼','敬配':'敬佩','境头':'镜头','纠分':'纠纷','九洲':'九州','就序':'就绪','拘紧':'拘谨',
+            '俱备':'具备','剧增':'剧增','决窍':'诀窍','绝裂':'决裂','峻岭':'峻岭','开消':'开销','堪察':'勘察','刻服':'克服','恳求':'恳求','空圹':'空旷',
+            '恐布':'恐怖','扣门':'叩门','枯委':'枯萎','苦脑':'苦恼','夸讲':'夸奖','宽怒':'宽恕','筐架':'框架','亏本':'亏本','困挠':'困扰','扩广':'推广',
+            '拉遢':'邋遢','拦杆':'栏杆','懒堕':'懒惰','烂用':'滥用','浪废':'浪费','老道':'老到','泪框':'泪眶','冷不妨':'冷不防','理采':'理睬','历害':'厉害',
+            '利楞':'利落','连盟':'联盟','练钢':'炼钢','凉干':'晾干','了亮':'嘹亮','列如':'例如','临模':'临摹','伶利':'伶俐','领引':'引领','流览':'浏览',
+            '拢络':'笼络','漏习':'陋习','录相':'录像','旅力':'膂力','轮郭':'轮廓','落漠':'落寞','麻疯':'麻风','马夹':'马甲','满含':'满含','慢不经心':'漫不经心',
+            '芒然':'茫然','毛燥':'毛躁','煤碳':'煤炭','美伦美奂':'美轮美奂','门弟':'门第','蒙敝':'蒙蔽','迷底':'谜底','秘决':'秘诀','密月':'蜜月','免励':'勉励',
+            '面象':'面向','描准':'瞄准','渺芒':'渺茫','名信片':'明信片','明片':'名片','摸糊':'模糊','摩仿':'模仿','磨拳擦掌':'摩拳擦掌','末叶':'末页',
+            '莫不关心':'漠不关心','默挈':'默契','谋取':'牟取','木纳':'木讷','纳喊':'呐喊','奈心':'耐心','难到':'难道','恼海':'脑海','内哄':'内讧',
+            '能奈':'能耐','昵喃':'呢喃','年青':'年轻','碾转':'辗转','捏拿':'捏拿','宁缺勿滥':'宁缺毋滥','扭扣':'纽扣','农缩':'浓缩','努性':'奴性',
+            '女祸':'女娲','挪动':'挪动','讴歌':'讴歌','呕心沥血':'呕心沥血','趴下':'趴下','拍买':'拍卖','排徊':'徘徊','盘距':'盘踞','判逆':'叛逆',
+            '泡制':'炮制','陪礼':'赔礼','配戴':'佩戴','喷怒':'愤怒','朋比':'朋比','批漏':'纰漏','皮气':'脾气','偏坦':'偏袒','飘浮':'漂浮','拼博':'拼搏',
+            '频临':'濒临','品偿':'品尝','平加':'平添','凭添':'平添','破斧沉舟':'破釜沉舟','仆倒':'扑倒','期骗':'欺骗','奇芭':'奇葩','祈盼':'期盼',
+            '启事':'启示','气份':'气氛','器重':'器重','恰谈':'洽谈','签定':'签订','前题':'前提','浅漏':'浅陋','欠疚':'歉疚','强捍':'强悍','墙璧':'墙壁',
+            '抢窃':'抢劫','敲炸':'敲诈','憔碎':'憔悴','巧门':'窍门','切嗟':'切磋','亲睐':'青睐','青萃':'清脆','轻规':'轻蔑','倾刻':'顷刻','清淅':'清晰',
+            '情素':'情愫','请帖':'请帖','穷兵赎武':'穷兵黩武','趋式':'趋势','取谛':'取缔','全愈':'痊愈','缺限':'缺陷','确记':'切记','群带':'裙带',
+            '饶怒':'饶恕','热中':'热衷','人材':'人才','忍奈':'忍耐','认由':'任由','日立':'日历','荣绕':'萦绕','溶恰':'融洽','融汇':'融会','蹂躏':'蹂躏',
+            '如屡薄冰':'如履薄冰','儒湿':'濡湿','入食':'入时','锐力':'锐利','若大':'偌大','撒慌':'撒谎','三翻五次':'三番五次','骚拢':'骚扰','杀车':'刹车',
+            '沙莫':'沙漠','煞白':'煞白','山颠':'山巅','闪铄':'闪烁','善长':'擅长','伤巴':'伤疤','上贡':'上供','尚失':'丧失','稍为':'稍微','奢耻':'奢侈',
+            '涉猎':'涉猎','申张':'伸张','身驱':'身躯','深澳':'深奥','神密':'神秘','生植':'生殖','声名雀起':'声名鹊起','省悟':'醒悟','失庞':'失宠','师付':'师傅',
+            '十布':'十步','时晨':'时辰','实慧':'实惠','食不裹腹':'食不果腹','使换':'使唤','世外桃园':'世外桃源','事绩':'事迹','试目以待':'拭目以待','收迄':'收讫',
+            '手拷':'手铐','首曲一指':'首屈一指','授与':'授予','书柬':'书简','舒发':'抒发','熟炼':'熟练','戍守':'戍守','束搏':'束缚','树稍':'树梢',
+            '双浆':'双桨','水笼头':'水龙头','睡眼星松':'睡眼惺忪','顺间':'瞬间','说和':'说合','斯杀':'厮杀','死心蹋地':'死心塌地','四马难追':'驷马难追',
+            '松泄':'松懈','搜巡':'搜寻','苏软':'酥软','素才':'素材','随既':'随即','所然':'虽然','琐碎':'琐碎','台头':'抬头','贪脏':'贪赃','谈笑风声':'谈笑风生',
+            '坦护':'袒护','探导':'探讨','堂塞':'搪塞','掏醉':'陶醉','特出':'特殊','提练':'提炼','题纲':'提纲','体帖':'体贴','天斌':'天赋','天崖':'天涯',
+            '添置':'添置','挑畔':'挑衅','跳午':'跳舞','贴进':'贴近','铁锈':'铁锈','听之任之':'听之任之','通辑':'通缉','同人':'同仁','统购':'统购',
+            '头序':'头绪','突显':'凸显','图财':'图财','推存':'推荐','退色':'褪色','托咐':'托付','拖累':'拖累','脱颍而出':'脱颖而出','挖墙角':'挖墙脚',
+            '歪风':'歪风','外块':'外快','完壁归赵':'完璧归赵','玩固':'顽固','挽惜':'惋惜','万古常青':'万古长青','汪洋':'汪洋','威协':'威胁','微簿':'微薄',
+            '为持':'维持','唯护':'维护','尾大不吊':'尾大不掉','纬编':'韦编','委蘼':'萎靡','卫戊':'卫戍','未勉':'未免','味口':'胃口','慰籍':'慰藉',
+            '文过是非':'文过饰非','闻明':'闻名','问侯':'问候','窝里斗':'窝里斗','污告':'诬告','无独有藕':'无独有偶','无空不入':'无孔不入','无懒':'无赖',
+            '无耐':'无奈','无忘':'无望','无泻可击':'无懈可击','毋用':'毋庸','武狭':'武侠','侮篾':'侮蔑','舞敝':'舞弊','勿视':'忽视','物色':'物色','希有':'稀有',
+            '息灯':'熄灯','嘻笑':'嬉笑','洗涮':'洗刷','细至':'细致','狭獈':'狭隘','下怀':'下怀','先驱':'先驱','纤灭':'歼灭','闲熟':'娴熟','显郝':'显赫',
+            '险俊':'险峻','现丑':'献丑','相矩':'相距','相辅相承':'相辅相成','详和':'祥和','想往':'向往','消毁':'销毁','消声匿迹':'销声匿迹','萧洒':'潇洒',
+            '小提大做':'小题大做','协从':'胁从','心菲':'心扉','心恢意冷':'心灰意冷','心喜':'欣喜','新颍':'新颖','星罗旗布':'星罗棋布','行迹':'形迹',
+            '形号':'型号','兴匆':'兴冲冲','修练':'修炼','秀优':'优秀','虚渡':'虚度','须要':'需要','序暮':'序幕','宣染':'渲染','喧闹':'喧闹','旋窝':'漩涡',
+            '选拨':'选拔','眩耀':'炫耀','学藉':'学籍','雪中送碳':'雪中送炭','血雨星风':'血雨腥风','寻问':'询问','训炼':'训练','迅束':'迅速','压诈':'压榨',
+            '哑巴':'哑巴','淹盖':'掩盖','延用':'沿用','严俊':'严峻','掩示':'掩饰','演译':'演绎','央求':'央求','扬溢':'洋溢','仰幕':'仰慕','养份':'养分',
+            '摇拽':'摇曳','要决':'要诀','野人':'野人','叶落归跟':'叶落归根','一如继往':'一如既往','依懒':'依赖','遗撼':'遗憾','已后':'以后','以逸代劳':'以逸待劳',
+            '义无返顾':'义无反顾','忆测':'臆测','因该':'应该','阴狸':'阴霾','引伸':'引申','隐型':'隐形','英雄倍出':'英雄辈出','迎奉':'迎逢','影象':'影像',
+            '硬绑绑':'硬邦邦','拥带':'拥戴','永往直前':'勇往直前','优久':'悠久','尤如':'犹如','游戈':'游弋','有持无恐':'有恃无恐','予定':'预定','鱼翁':'渔翁',
+            '愉乐':'娱乐','愚眛':'愚昧','与日剧增':'与日俱增','语无轮次':'语无伦次','元凶':'元凶','原故':'缘故','源用':'沿用','怨天忧人':'怨天尤人',
+            '愿谅':'原谅','约模':'约莫','月食':'月蚀','阅力':'阅历','越逾':'逾越','云云':'芸芸','允诺':'允诺','运筹维幄':'运筹帷幄','杂踏':'杂沓',
+            '在呼':'在乎','攒钱':'攒钱','脏款':'赃款','遭秧':'遭殃','造形':'造型','燥音':'噪音','增填':'增添','扎记':'札记','展获':'斩获','占卜':'占卜',
+            '战粟':'战栗','张慌':'张皇','招慕':'招募','照像机':'照相机','遮弊':'遮蔽','折中':'折衷','针贬':'针砭','真缔':'真谛','斟琢':'斟酌','振惊':'震惊',
+            '振灾':'赈灾','争辨':'争辩','征罚':'惩罚','整和':'整合','正试':'正式','证剧':'证据','支离破粹':'支离破碎','知书达礼':'知书达理','只尺':'咫尺',
+            '纸碎金迷':'纸醉金迷','至使':'致使','制做':'制作','治富':'致富','致今':'至今','钟灵玉秀':'钟灵毓秀','重创':'重创','周济':'周济','皱型':'雏形',
+            '株丝马迹':'蛛丝马迹','主弦律':'主旋律','专攻':'专攻','转泪点':'转折点','装钉':'装订','壮严':'庄严','追塑':'追溯','准定':'准定','着落':'着落',
+            '咨情':'恣情','滋长':'滋长','字贴':'字帖','自翊':'自诩','综和':'综合','总合':'总和','纵拥':'纵容','走头无路':'走投无路','阻饶':'阻挠',
+            '尊照':'遵照','做揖':'作揖','座标':'坐标','座右铭':'座右铭'
+        };
+
+        // 提取子句
+        function getClause(text, index) {
+            const separators = /[。？！?！,，；;]/g;
+            let start = 0, end = text.length, m;
+            while ((m = separators.exec(text)) !== null) {
+                if (m.index < index) start = m.index + 1;
+                if (m.index > index && end === text.length) { end = m.index; break; }
+            }
+            return text.slice(start, end).trim();
+        }
+
+        // 判断疑问语气
+        function isQuestionClause(text, index) {
+            const clause = getClause(text, index);
+            return /[？?]/.test(clause) || /(吗|呢|吧|何|怎|哪|谁|什么|怎么|是否|能不能|可以吗|行吗)/.test(clause);
+        }
+
+        // 对子句进行错别字纠正，以便理解真实意图
+        function normalizeClause(clause) {
+            let result = clause;
+            // 按长度从长到短替换，避免部分匹配
+            const sortedKeys = Object.keys(typoDict).sort((a,b) => b.length - a.length);
+            for (const wrong of sortedKeys) {
+                if (result.includes(wrong)) {
+                    result = result.split(wrong).join(typoDict[wrong]);
+                }
+            }
+            return result;
+        }
+
+        // 检查规范化后的子句是否含有认知动词
+        function hasCognitiveVerb(clause) {
+            const normalized = normalizeClause(clause);
+            return /知道|晓得|清楚|问|打听|请问|谁知道|告诉我|了解|明白|记得/.test(normalized);
+        }
+
+        // 是否前面有地点介词
+        function isDefiniteLocation(text, index) {
+            const before = text.slice(Math.max(0, index - 4), index);
+            return /(去|到|在|往|从|经过|抵达|位于|站在|停在|留在|放在|来到|跑到|走到)/.test(before);
+        }
+
+        // ========== 上下文敏感词检查（核心） ==========
+        function checkContextWords(text) {
+            const errors = [];
+            // 那里 vs 哪里
+            const naLiRegex = /那里/g;
+            let match;
+            while ((match = naLiRegex.exec(text)) !== null) {
+                const idx = match.index;
+                if (isQuestionClause(text, idx)) {
+                    const clause = getClause(text, idx);
+                    if (hasCognitiveVerb(clause)) {
+                        errors.push({ index: idx, length: 2, original: '那里', suggestion: '哪里', type: 'typo', desc: '疑问句且含“知道/问”等认知动词，应为“哪里”' });
+                    } else if (!isDefiniteLocation(text, idx)) {
+                        errors.push({ index: idx, length: 2, original: '那里', suggestion: '哪里', type: 'typo', desc: '疑问句应为“哪里”' });
+                    }
+                }
+            }
+            // 那个 vs 哪个
+            const naGeRegex = /那个/g;
+            while ((match = naGeRegex.exec(text)) !== null) {
+                const idx = match.index;
+                if (isQuestionClause(text, idx)) {
+                    const clause = getClause(text, idx);
+                    if (hasCognitiveVerb(clause)) {
+                        errors.push({ index: idx, length: 2, original: '那个', suggestion: '哪个', type: 'typo', desc: '疑问应用“哪个”' });
+                    }
+                }
+            }
+            // 在 + 动词 -> 再
+            const zaiRegex = /在(来|去|一次|一遍|说|看|试试|努力|坚持|等|会|聊|玩|检查|想想)/g;
+            while ((match = zaiRegex.exec(text)) !== null) {
+                errors.push({ index: match.index, length: 1, original: '在', suggestion: '再', type: 'typo', desc: '表示重复或继续应用“再”' });
+            }
+            // 做/作
+            const zuoPatterns = [
+                { regex: /作(事|梦|朋友|生意|饭|菜|工|作业)/g, fix: '做', desc: '具体行为多用“做”' },
+                { regex: /做(文|用|品|家|风|曲|战|为)/g, fix: '作', desc: '抽象或固定搭配多用“作”' }
+            ];
+            for (const p of zuoPatterns) {
+                while ((match = p.regex.exec(text)) !== null) {
+                    errors.push({ index: match.index, length: 1, original: match[0][0], suggestion: p.fix, type: 'typo', desc: p.desc });
+                }
+            }
+            return errors;
+        }
+
+        // ========== 的得地检查 ==========
+        function checkDeDeDe(text) {
+            const errors = [];
+            const patterns = [
+                { regex: /(认真|仔细|努力|刻苦|开心|快乐|激动|安静|温柔|勇敢|坚强|聪明|灵活|迅速|慢慢|轻轻|悄悄|深深|渐渐|缓缓|耐心|细心|主动|积极|乐观|悲观|自然|不知不觉|小心翼翼|大大方方|匆匆忙忙)的(跑|走|跳|看|听|说|写|画|唱|喊|笑|哭|吃|喝|拿|放|推|拉|打|踢|做|干|搞|想|思考|学习|研究|分析|判断|决定|选择|工作|努力|奋斗|前进|发展|爱|恨|喜欢|关心|照顾|帮助|支持|理解|了解|认识|开始|结束|继续|停止|完成|进行|变化|改变|提高|降低|增加|减少|出现|消失|表达|表现|展示|说明|解释|介绍|描述|使用|利用|操作|控制|管理|处理|接受|拒绝|同意|回答|提问|讨论|交流|沟通|联系|合作|生长|成长|等待|期待|希望|追求|寻找|发现)/g, fix:'地' },
+                { regex: /(跑|走|跳|看|听|说|写|画|唱|喊|笑|哭|吃|喝|拿|放|推|拉|打|踢|做|干|搞|变|长|发展|进行|工作|学习|表现|准备)的(很|非常|太|十分|特别|不|不得了|要命|不行|厉害|多|少|远|近|高|低|快|慢|好|坏|清楚|明白|透彻|干净|起来|下去|出来|过来)/g, fix:'得' },
+                { regex: /(慢慢|快快|好好|轻轻|悄悄|深深|浅浅|渐渐|缓缓|徐徐|默默|偷偷)的(跑|走|看|说|写|画|唱|叫|笑|哭|吃|喝|拿|放|推|拉|打|踢|做|干|搞|想|思考|学习|研究|分析|判断|决定|选择|工作|努力|奋斗|前进|发展|爱|恨|喜欢|关心|照顾|帮助|支持|理解|了解|认识|开始|结束|继续|停止|完成|进行|变化|改变|提高|降低|增加|减少|出现|消失|表达|表现|展示|说明|解释|介绍|描述|使用|利用|操作|控制|管理|处理|接受|拒绝|同意|回答|提问|讨论|交流|沟通|联系|合作|生长|成长|等待|期待|希望|追求|寻找|发现)/g, fix:'地' },
+                { regex: /(做|干|搞)的(很|非常|太|十分|不错|对|好|正确|出色|完美|棒|到位|彻底|干净|漂亮|差|糟糕)/g, fix:'得' },
+                { regex: /地(人|书|车|房子|问题|方法|时候|地方|东西|事情|工作|生活|孩子|学生|老师|朋友|父母|手机|电脑|桌子|椅子|门|窗|花|树|水|火|风|雨|天|山|河|路|桥|心|手|头|眼睛|声音|笑容|力量|国家|城市|公司|学校|医院|商店|饭店|公园|广场|电影|音乐|文章|故事|消息|新闻|照片|画|颜色|形状|大小|重量|速度|温度|味道|气味|思想|感觉|心情|态度|意见|建议|计划|目标|梦想|时间|空间|机会|条件|原因|结果|方式|过程|名字|地址|电话|号码|信息|数据|资料|文件|衣服|鞋子|帽子|包|食物|饮料|水果|蔬菜|动物|植物|建筑|风景|天气|气候|环境|知识|技能|经验|能力|水平|质量|效果|关系|联系|区别|变化|影响|作用|意义|部分|方面|情况|状态|现象|特点|特征|作品|产品|商品|礼物|奖品|工具|设备|人物|角色|形象|性格|品质|精神|灵魂)/g, fix:'的' }
+            ];
+            for (const p of patterns) {
+                let match;
+                while ((match = p.regex.exec(text)) !== null) {
+                    const wrongChar = match[0].charAt(match[0].length - 2);
+                    errors.push({ index: match.index + match[0].indexOf(wrongChar), length:1, original:wrongChar, suggestion:p.fix, type:'dede' });
+                }
+            }
+            return errors;
+        }
+
+        function checkAll(text) {
+            let errors = [];
+            for (const [wrong, correct] of Object.entries(typoDict)) {
+                let start = 0, idx;
+                while ((idx = text.indexOf(wrong, start)) !== -1) {
+                    errors.push({ index: idx, length: wrong.length, original: wrong, suggestion: correct, type: 'typo' });
+                    start = idx + 1;
+                }
+            }
+            errors = errors.concat(checkDeDeDe(text));
+            errors = errors.concat(checkContextWords(text));
+            errors.sort((a,b) => a.index - b.index);
+            const final = [];
+            let lastEnd = -1;
+            for (const e of errors) {
+                if (e.index >= lastEnd) { final.push(e); lastEnd = e.index + (e.length||1); }
+            }
+            return final;
+        }
+
+        function correctText(text, errors) {
+            const sorted = [...errors].sort((a,b) => b.index - a.index);
+            let res = text;
+            for (const e of sorted) res = res.slice(0, e.index) + e.suggestion + res.slice(e.index + (e.length||1));
+            return res;
+        }
+
+        function renderResults(text, errors) {
+            if (!errors.length) {
+                statsRow.innerHTML = '<span class="stat-badge stat-ok">✅ 未发现错别字</span>';
+                highlightedText.innerHTML = '<p style="color:#059669; padding:20px; text-align:center;">🎉 文本很棒，没有错别字！</p>';
+                errorList.innerHTML = '';
+                correctedOutput.classList.remove('visible');
+                currentCorrected = text;
+                return;
+            }
+            const typoCount = errors.filter(e=>e.type==='typo').length;
+            const dedeCount = errors.filter(e=>e.type==='dede').length;
+            statsRow.innerHTML = `<span class="stat-badge stat-error">🔴 错别字 ${typoCount}</span> <span class="stat-badge stat-dede">🟡 的得地 ${dedeCount}</span>`;
+            let html='', last=0;
+            for (const e of errors) {
+                html += text.slice(last, e.index).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+                const orig = text.slice(e.index, e.index+(e.length||1));
+                html += `<mark class="${e.type==='dede'?'dede':'typo'}" data-idx="${e.index}" data-sug="${e.suggestion}">${orig.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</mark>`;
+                last = e.index + (e.length||1);
+            }
+            html += text.slice(last).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+            highlightedText.innerHTML = html;
+            errorList.innerHTML = errors.map(e => {
+                const ctx = text.slice(Math.max(0,e.index-5), e.index) + '<b style="color:#dc2626;">' + text.slice(e.index, e.index+(e.length||1)) + '</b>' + text.slice(e.index+(e.length||1), Math.min(text.length, e.index+8));
+                return `<li data-idx="${e.index}" data-sug="${e.suggestion}"><span>${e.original} → ${e.suggestion}</span> <small>${ctx}</small> <button class="btn-outline" style="margin-left:auto;padding:2px 12px;">应用</button></li>`;
+            }).join('');
+            currentCorrected = correctText(text, errors);
+            correctedOutput.innerHTML = currentCorrected.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+            correctedOutput.classList.add('visible');
+            currentOriginal = text;
+            allErrors = [...errors];
+        }
+
+        function applySingle(idx, sug) {
+            const err = allErrors.find(e=>e.index===idx && e.suggestion===sug);
+            if(!err) return;
+            currentOriginal = currentOriginal.slice(0, err.index) + err.suggestion + currentOriginal.slice(err.index+(err.length||1));
+            allErrors = checkAll(currentOriginal);
+            renderResults(currentOriginal, allErrors);
+            showToast('✅ 已修正');
+        }
+
+        function showToast(msg) { toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2000); }
+        function updateCharCount() { charCount.textContent = textInput.value.length + ' 字'; }
+
+        // 事件绑定
+        textInput.addEventListener('input', updateCharCount);
+        document.querySelectorAll('.tab').forEach(t=> t.addEventListener('click', function(){
+            document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+            this.classList.add('active');
+            pasteArea.style.display = this.dataset.tab==='paste'?'block':'none';
+            uploadArea.style.display = this.dataset.tab==='upload'?'block':'none';
+        }));
+        const uploadZone = document.getElementById('uploadZone');
+        uploadZone.addEventListener('click', ()=> fileInput.click());
+        uploadZone.addEventListener('dragover', e=>{ e.preventDefault(); uploadZone.classList.add('drag-over'); });
+        uploadZone.addEventListener('dragleave', ()=> uploadZone.classList.remove('drag-over'));
+        uploadZone.addEventListener('drop', e=>{
+            e.preventDefault(); uploadZone.classList.remove('drag-over');
+            if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', ()=> { if(fileInput.files[0]) handleFile(fileInput.files[0]); });
+        document.getElementById('removeFile').addEventListener('click', ()=>{
+            fileInput.value=''; fileInfo.style.display='none'; textInput.value=''; updateCharCount();
+        });
+
+        async function handleFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if(ext!=='docx' && ext!=='pdf') return showToast('仅支持docx/pdf');
+            loadingOverlay.classList.add('visible');
+            try {
+                let text='';
+                if(ext==='docx'){
+                    const buf = await file.arrayBuffer();
+                    const result = await mammoth.extractRawText({arrayBuffer: buf});
+                    text = result.value || '';
+                } else {
+                    const buf = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+                    for(let i=1;i<=pdf.numPages;i++){
+                        const page = await pdf.getPage(i);
+                        const content = await page.getTextContent();
+                        text += content.items.map(it=>it.str).join(' ')+'\n';
+                    }
+                }
+                textInput.value = text.trim(); updateCharCount();
+                fileInfo.style.display='flex'; fileName.textContent=file.name;
+                showToast('✅ 解析成功');
+            } catch(e){ showToast('❌ 解析失败'); }
+            loadingOverlay.classList.remove('visible');
+        }
+
+        document.getElementById('checkBtn').addEventListener('click', ()=>{
+            const text = textInput.value.trim();
+            if(!text) return showToast('请输入文字');
+            currentOriginal = text;
+            allErrors = checkAll(text);
+            resultCard.classList.add('visible');
+            renderResults(text, allErrors);
+            resultCard.scrollIntoView({behavior:'smooth'});
+        });
+        document.getElementById('sampleBtn').addEventListener('click', ()=>{
+            textInput.value = `今天天气真好，我开心的走在路上。突然看见一个老朋友在向我招手，他跑的很快，一下子就到了我面前。
+"嗨！好久不见，你现再过得怎么样？"他笑着问我。
+"还不错，我最近在做业方面很认真，老师说我进步了很多。"我回答道。
+"那太好了！对了我一直想问你，你知到那家新开的书店在那里吗？"
+"知道啊，就在前面那条街，我经长去那里买书。那里的书种类很多，而且价格也很便宜。"
+"太棒了！我们一起去看看吧。我觉得多读书对增长知织很有帮助。"
+"没错，我也这么认维。读书可以让我们学到很多新东西，开阔眼界。"`;
+            updateCharCount();
+            showToast('示例已加载（“知到”和“那里”都将被精准识别）');
+        });
+        document.getElementById('clearBtn').addEventListener('click', ()=>{
+            textInput.value=''; updateCharCount(); resultCard.classList.remove('visible');
+        });
+        document.getElementById('applyAllBtn').addEventListener('click', ()=>{
+            if(!currentCorrected) return;
+            textInput.value = currentCorrected; updateCharCount();
+            currentOriginal = currentCorrected;
+            allErrors = checkAll(currentOriginal);
+            renderResults(currentOriginal, allErrors);
+            showToast('已全部修正');
+        });
+        document.getElementById('copyBtn').addEventListener('click', ()=>{
+            if(!currentCorrected) return;
+            navigator.clipboard.writeText(currentCorrected).then(()=>showToast('已复制'));
+        });
+        document.getElementById('resetBtn').addEventListener('click', ()=>{
+            if(!currentOriginal) return;
+            allErrors = checkAll(currentOriginal);
+            renderResults(currentOriginal, allErrors);
+        });
+        errorList.addEventListener('click', e=>{
+            const li = e.target.closest('li');
+            if(li) applySingle(parseInt(li.dataset.idx), li.dataset.sug);
+        });
+        highlightedText.addEventListener('click', e=>{
+            const mark = e.target.closest('mark');
+            if(mark) applySingle(parseInt(mark.dataset.idx), mark.dataset.sug);
+        });
+        updateCharCount();
+    })();
+</script>
+</body>
+</html>

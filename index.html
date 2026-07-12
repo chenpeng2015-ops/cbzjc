@@ -1,5 +1,27 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
+<!-- SVG 极简文字徽标 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60" width="300" height="60">
+  <defs>
+    <linearGradient id="textGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4f46e5;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#818cf8;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- 图标圆点 -->
+  <circle cx="30" cy="30" r="18" fill="#4f46e5" />
+  <circle cx="42" cy="18" r="8" fill="#818cf8" opacity="0.8" />
+  
+  <!-- 放大镜简化线条 -->
+  <circle cx="30" cy="30" r="10" fill="none" stroke="#ffffff" stroke-width="2.5" />
+  <line x1="37" y1="37" x2="43" y2="43" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+  
+  <!-- 主文字 -->
+  <text x="65" y="38" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="700" fill="url(#textGrad)" letter-spacing="-0.3">错别字检查</text>
+</svg>
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
@@ -322,43 +344,6 @@
         <span class="badge">✓ 语境语气理解 · 的得地专项</span>
     </div>
 </header>
-
-<!-- SVG 纯图标徽标 - 适合 favicon 或 App 图标 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#4f46e5;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#e0e7ff;stop-opacity:1" />
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#4f46e5" flood-opacity="0.3"/>
-    </filter>
-  </defs>
-  
-  <!-- 外圆背景 -->
-  <rect x="56" y="56" width="400" height="400" rx="90" fill="url(#iconGrad)" filter="url(#shadow)" />
-  
-  <!-- 放大镜手柄 -->
-  <line x1="310" y1="340" x2="390" y2="420" stroke="#ffffff" stroke-width="30" stroke-linecap="round" opacity="0.9" />
-  
-  <!-- 放大镜镜片外圈 -->
-  <circle cx="230" cy="220" r="120" fill="none" stroke="#ffffff" stroke-width="24" />
-  
-  <!-- 放大镜镜片内部 -->
-  <circle cx="230" cy="220" r="108" fill="rgba(255,255,255,0.15)" />
-  
-  <!-- 对勾 - 表示检查/修正 -->
-  <path d="M 170 220 L 210 260 L 290 180" fill="none" stroke="url(#checkGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
-  
-  <!-- 右上角小星点 -->
-  <circle cx="330" cy="130" r="12" fill="#fbbf24" opacity="0.9" />
-  <circle cx="360" cy="100" r="8" fill="#fbbf24" opacity="0.7" />
-  <circle cx="350" cy="160" r="6" fill="#fbbf24" opacity="0.6" />
-</svg>
 
 <!-- 顶部广告位 (Google AdSense) -->
 <div class="ad-container" id="topAd">

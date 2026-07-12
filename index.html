@@ -323,6 +323,43 @@
     </div>
 </header>
 
+<!-- SVG 纯图标徽标 - 适合 favicon 或 App 图标 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4f46e5;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#e0e7ff;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#4f46e5" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  
+  <!-- 外圆背景 -->
+  <rect x="56" y="56" width="400" height="400" rx="90" fill="url(#iconGrad)" filter="url(#shadow)" />
+  
+  <!-- 放大镜手柄 -->
+  <line x1="310" y1="340" x2="390" y2="420" stroke="#ffffff" stroke-width="30" stroke-linecap="round" opacity="0.9" />
+  
+  <!-- 放大镜镜片外圈 -->
+  <circle cx="230" cy="220" r="120" fill="none" stroke="#ffffff" stroke-width="24" />
+  
+  <!-- 放大镜镜片内部 -->
+  <circle cx="230" cy="220" r="108" fill="rgba(255,255,255,0.15)" />
+  
+  <!-- 对勾 - 表示检查/修正 -->
+  <path d="M 170 220 L 210 260 L 290 180" fill="none" stroke="url(#checkGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+  
+  <!-- 右上角小星点 -->
+  <circle cx="330" cy="130" r="12" fill="#fbbf24" opacity="0.9" />
+  <circle cx="360" cy="100" r="8" fill="#fbbf24" opacity="0.7" />
+  <circle cx="350" cy="160" r="6" fill="#fbbf24" opacity="0.6" />
+</svg>
+
 <!-- 顶部广告位 (Google AdSense) -->
 <div class="ad-container" id="topAd">
     <div class="ad-placeholder">

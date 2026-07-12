@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>中文错别字深度检查 · 语境理解终极版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>中文错别字深度检查 · 语境理解增强</title>
     <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
     <style>
@@ -21,20 +21,155 @@
             --radius: 16px;
         }
         * { margin:0; padding:0; box-sizing:border-box; }
-        body { font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: linear-gradient(145deg, #f1f5f9, #ffffff); color: var(--text); line-height: 1.6; min-height: 100vh; }
-        .header { backdrop-filter: blur(20px); background: rgba(255,255,255,0.85); border-bottom: 1px solid var(--border); padding: 14px 0; position: sticky; top:0; z-index: 50; }
-        .header-inner { max-width: 1100px; margin:0 auto; padding:0 20px; display: flex; align-items: center; justify-content: space-between; }
-        .logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1.25rem; }
-        .logo-icon { width:36px; height:36px; background:linear-gradient(135deg,#4f46e5,#818cf8); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; }
-        .badge { background:var(--primary-light); color:var(--primary); padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:600; }
-        .container { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
-        .card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); padding:24px 28px; margin-bottom:20px; }
-        .tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:10px; padding:4px; width:fit-content; margin-bottom:16px; }
-        .tab { padding:8px 18px; border-radius:8px; border:none; background:transparent; cursor:pointer; font-weight:500; color:var(--text); }
-        .tab.active { background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,0.08); }
-        textarea { width:100%; min-height:240px; border:2px solid var(--border); border-radius:12px; padding:16px; font-size:0.95rem; line-height:1.8; resize:vertical; background:#fafbfc; }
-        textarea:focus { outline:none; border-color:var(--primary); background:#fff; }
-        .btn { padding:10px 22px; border-radius:24px; font-weight:600; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:0.2s; font-size:0.9rem; }
+        body {
+            font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(145deg, #f1f5f9, #ffffff);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        .header {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: rgba(255,255,255,0.85);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+            position: sticky;
+            top:0;
+            z-index: 50;
+        }
+        .header-inner {
+            max-width: 1100px;
+            margin:0 auto;
+            padding:0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .logo {
+            display:flex;
+            align-items:center;
+            gap:10px;
+            font-weight:700;
+            font-size:1.25rem;
+            letter-spacing: -0.3px;
+        }
+        .logo-icon {
+            width:36px;
+            height:36px;
+            background:linear-gradient(135deg,#4f46e5,#818cf8);
+            border-radius:10px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            font-size:1.2rem;
+            flex-shrink: 0;
+        }
+        .badge {
+            background:var(--primary-light);
+            color:var(--primary);
+            padding:4px 12px;
+            border-radius:20px;
+            font-size:0.8rem;
+            font-weight:600;
+            white-space: nowrap;
+        }
+        .container {
+            max-width:1100px;
+            margin:0 auto;
+            padding:24px 20px 60px;
+        }
+        .ad-container {
+            max-width: 1100px;
+            margin: 16px auto;
+            padding: 0 20px;
+            text-align: center;
+        }
+        .ad-placeholder {
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 90px;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+        .ad-placeholder:hover {
+            border-color: var(--primary);
+            background: #f0f4ff;
+        }
+        .card {
+            background:var(--card);
+            border-radius:var(--radius);
+            box-shadow:var(--shadow);
+            border:1px solid var(--border);
+            padding:24px 28px;
+            margin-bottom:20px;
+        }
+        .tabs {
+            display:flex;
+            gap:4px;
+            background:#f1f5f9;
+            border-radius:10px;
+            padding:4px;
+            width:fit-content;
+            margin-bottom:16px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding:8px 18px;
+            border-radius:8px;
+            border:none;
+            background:transparent;
+            cursor:pointer;
+            font-weight:500;
+            color:var(--text);
+            font-size:0.9rem;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background:#fff;
+            color:var(--primary);
+            box-shadow:0 1px 3px rgba(0,0,0,0.08);
+        }
+        textarea {
+            width:100%;
+            min-height:240px;
+            border:2px solid var(--border);
+            border-radius:12px;
+            padding:16px;
+            font-size:0.95rem;
+            line-height:1.8;
+            resize:vertical;
+            background:#fafbfc;
+            font-family: inherit;
+        }
+        textarea:focus {
+            outline:none;
+            border-color:var(--primary);
+            background:#fff;
+        }
+        .btn {
+            padding:10px 22px;
+            border-radius:24px;
+            font-weight:600;
+            border:none;
+            cursor:pointer;
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            transition:0.2s;
+            font-size:0.9rem;
+            white-space: nowrap;
+        }
         .btn-primary { background:var(--primary); color:#fff; box-shadow:0 4px 14px rgba(79,70,229,0.3); }
         .btn-primary:hover { background:#4338ca; }
         .btn-outline { background:#fff; border:2px solid #cbd5e1; color:var(--text); }
@@ -47,28 +182,164 @@
         .stat-error { background:#fee2e2; color:#b91c1c; }
         .stat-dede { background:#fef3c7; color:#92400e; }
         .stat-ok { background:#d1fae5; color:#065f46; }
-        .highlight-box { background:#fdfdfd; border:1px solid var(--border); border-radius:12px; padding:18px; line-height:2; white-space:pre-wrap; max-height:500px; overflow-y:auto; font-size:0.95rem; }
+        .highlight-box {
+            background:#fdfdfd;
+            border:1px solid var(--border);
+            border-radius:12px;
+            padding:18px;
+            line-height:2;
+            white-space:pre-wrap;
+            max-height:500px;
+            overflow-y:auto;
+            font-size:0.95rem;
+            word-break: break-word;
+        }
         mark.typo { background:#fee2e2; color:#991b1b; border-bottom:2px wavy #ef4444; border-radius:3px; padding:2px 4px; cursor:pointer; }
         mark.dede { background:#fef3c7; color:#92400e; border-bottom:2px dashed #f59e0b; border-radius:3px; padding:2px 4px; cursor:pointer; }
         .error-list { list-style:none; margin-top:14px; }
-        .error-list li { padding:10px 14px; margin:6px 0; background:#fff; border:1px solid #fecaca; border-radius:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; cursor:pointer; }
-        .corrected-box { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin-top:16px; display:none; white-space:pre-wrap; }
+        .error-list li {
+            padding:10px 14px;
+            margin:6px 0;
+            background:#fff;
+            border:1px solid #fecaca;
+            border-radius:10px;
+            display:flex;
+            align-items:center;
+            gap:8px;
+            flex-wrap:wrap;
+            cursor:pointer;
+            font-size:0.88rem;
+        }
+        .corrected-box {
+            background:#f0fdf4;
+            border:1px solid #bbf7d0;
+            border-radius:12px;
+            padding:16px;
+            margin-top:16px;
+            display:none;
+            white-space:pre-wrap;
+            word-break: break-word;
+        }
         .corrected-box.visible { display:block; }
-        .loading-overlay { position:fixed; inset:0; background:rgba(255,255,255,0.8); display:none; align-items:center; justify-content:center; z-index:100; }
+        .loading-overlay {
+            position:fixed; inset:0; background:rgba(255,255,255,0.8);
+            display:none; align-items:center; justify-content:center; z-index:100;
+        }
         .loading-overlay.visible { display:flex; }
-        .spinner { width:40px; height:40px; border:4px solid #e2e8f0; border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+        .spinner {
+            width:40px; height:40px;
+            border:4px solid #e2e8f0; border-top-color:var(--primary);
+            border-radius:50%; animation:spin 0.8s linear infinite;
+        }
         @keyframes spin { to { transform:rotate(360deg); } }
-        .toast { position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; padding:10px 24px; border-radius:24px; z-index:200; opacity:0; transition:0.3s; }
+        .toast {
+            position:fixed; top:20px; left:50%; transform:translateX(-50%);
+            background:#1e293b; color:#fff; padding:10px 24px; border-radius:24px;
+            z-index:200; opacity:0; transition:0.3s; font-size:0.9rem;
+        }
         .toast.show { opacity:1; }
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .header-inner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .logo {
+                font-size: 1.1rem;
+            }
+            .container {
+                padding: 16px 12px 40px;
+            }
+            .card {
+                padding: 18px 14px;
+            }
+            textarea {
+                min-height: 180px;
+                font-size: 0.9rem;
+                padding: 12px;
+            }
+            .btn {
+                padding: 8px 16px;
+                font-size: 0.82rem;
+                border-radius: 18px;
+            }
+            .tabs {
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+            }
+            .highlight-box {
+                padding: 14px;
+                font-size: 0.85rem;
+                max-height: 350px;
+            }
+            .stats {
+                gap: 6px;
+            }
+            .stat-badge {
+                font-size: 0.72rem;
+                padding: 4px 10px;
+            }
+            .error-list li {
+                font-size: 0.8rem;
+                padding: 8px 10px;
+            }
+            .ad-placeholder {
+                min-height: 60px;
+                padding: 12px;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo-icon {
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+            }
+            .badge {
+                font-size: 0.7rem;
+                padding: 3px 10px;
+            }
+            textarea {
+                min-height: 150px;
+            }
+            .btn {
+                padding: 8px 14px;
+                gap: 4px;
+            }
+        }
     </style>
 </head>
 <body>
 <header class="header">
     <div class="header-inner">
-        <div class="logo"><div class="logo-icon">🔍</div>中文错别字深度检查</div>
+        <div class="logo">
+            <div class="logo-icon">🔍</div>
+            <span>中文错别字深度检查</span>
+        </div>
         <span class="badge">✓ 语境语气理解 · 的得地专项</span>
     </div>
 </header>
+
+<!-- 顶部广告位 (Google AdSense) -->
+<div class="ad-container" id="topAd">
+    <div class="ad-placeholder">
+        <!-- 请将以下占位代码替换为您的 Google AdSense 广告代码 -->
+        <!--
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+             data-ad-slot="1234567890"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7332595515691260"
+     crossorigin="anonymous"></script>
+        -->
+        <span>📢 广告位 (Google AdSense)</span>
+    </div>
+</div>
 
 <div class="container">
     <div class="card">
@@ -88,10 +359,19 @@
             </div>
             <div id="fileInfo" style="display:none; margin-top:10px;">📎 <span id="fileName"></span> <button id="removeFile">✕</button></div>
         </div>
-        <div style="margin-top:16px; display:flex; gap:10px;">
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary" id="checkBtn">🔍 智能检查</button>
             <button class="btn btn-outline" id="sampleBtn">💡 加载示例</button>
             <button class="btn btn-outline" id="clearBtn">🗑️ 清空</button>
+        </div>
+    </div>
+
+    <!-- 结果区上方广告位 (可选) -->
+    <div class="ad-container" id="resultTopAd" style="display:none;">
+        <div class="ad-placeholder">
+            <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7332595515691260"
+     crossorigin="anonymous"></script>
+            <span>📢 广告位 (Google AdSense)</span>
         </div>
     </div>
 
@@ -100,7 +380,7 @@
         <div class="highlight-box" id="highlightedText"></div>
         <ul class="error-list" id="errorList"></ul>
         <div class="corrected-box" id="correctedOutput"></div>
-        <div style="margin-top:16px; display:flex; gap:10px;">
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-success" id="applyAllBtn">✅ 一键修正</button>
             <button class="btn btn-outline" id="copyBtn">📋 复制修正文本</button>
             <button class="btn btn-outline" id="resetBtn">🔄 重新检查</button>
@@ -126,12 +406,13 @@
         const correctedOutput = document.getElementById('correctedOutput');
         const loadingOverlay = document.getElementById('loadingOverlay');
         const toast = document.getElementById('toast');
+        const resultTopAd = document.getElementById('resultTopAd');
 
         let currentOriginal = '';
         let currentCorrected = '';
         let allErrors = [];
 
-        // ========== 庞大的错别字词典 ==========
+        // 庞大的错别字词典 (保持不变)
         const typoDict = {
             '在见':'再见','现再':'现在','在以':'在意','在来':'再来','在一次':'再一次','在不':'再不','在次':'再次','在说':'再说','在会':'再会','在等':'再等',
             '做业':'作业','做工课':'做功课','作梦':'做梦','作朋友':'做朋友','作事':'做事','做文':'作文','做用':'作用','作工':'做工','作客':'做客','做品':'作品','做家':'作家','做风':'作风','做战':'作战','做为':'作为',
@@ -209,7 +490,6 @@
             '尊照':'遵照','做揖':'作揖','座标':'坐标','座右铭':'座右铭'
         };
 
-        // 提取子句
         function getClause(text, index) {
             const separators = /[。？！?！,，；;]/g;
             let start = 0, end = text.length, m;
@@ -220,16 +500,13 @@
             return text.slice(start, end).trim();
         }
 
-        // 判断疑问语气
         function isQuestionClause(text, index) {
             const clause = getClause(text, index);
             return /[？?]/.test(clause) || /(吗|呢|吧|何|怎|哪|谁|什么|怎么|是否|能不能|可以吗|行吗)/.test(clause);
         }
 
-        // 对子句进行错别字纠正，以便理解真实意图
         function normalizeClause(clause) {
             let result = clause;
-            // 按长度从长到短替换，避免部分匹配
             const sortedKeys = Object.keys(typoDict).sort((a,b) => b.length - a.length);
             for (const wrong of sortedKeys) {
                 if (result.includes(wrong)) {
@@ -239,22 +516,18 @@
             return result;
         }
 
-        // 检查规范化后的子句是否含有认知动词
         function hasCognitiveVerb(clause) {
             const normalized = normalizeClause(clause);
             return /知道|晓得|清楚|问|打听|请问|谁知道|告诉我|了解|明白|记得/.test(normalized);
         }
 
-        // 是否前面有地点介词
         function isDefiniteLocation(text, index) {
             const before = text.slice(Math.max(0, index - 4), index);
             return /(去|到|在|往|从|经过|抵达|位于|站在|停在|留在|放在|来到|跑到|走到)/.test(before);
         }
 
-        // ========== 上下文敏感词检查（核心） ==========
         function checkContextWords(text) {
             const errors = [];
-            // 那里 vs 哪里
             const naLiRegex = /那里/g;
             let match;
             while ((match = naLiRegex.exec(text)) !== null) {
@@ -268,7 +541,6 @@
                     }
                 }
             }
-            // 那个 vs 哪个
             const naGeRegex = /那个/g;
             while ((match = naGeRegex.exec(text)) !== null) {
                 const idx = match.index;
@@ -279,12 +551,10 @@
                     }
                 }
             }
-            // 在 + 动词 -> 再
             const zaiRegex = /在(来|去|一次|一遍|说|看|试试|努力|坚持|等|会|聊|玩|检查|想想)/g;
             while ((match = zaiRegex.exec(text)) !== null) {
                 errors.push({ index: match.index, length: 1, original: '在', suggestion: '再', type: 'typo', desc: '表示重复或继续应用“再”' });
             }
-            // 做/作
             const zuoPatterns = [
                 { regex: /作(事|梦|朋友|生意|饭|菜|工|作业)/g, fix: '做', desc: '具体行为多用“做”' },
                 { regex: /做(文|用|品|家|风|曲|战|为)/g, fix: '作', desc: '抽象或固定搭配多用“作”' }
@@ -297,7 +567,6 @@
             return errors;
         }
 
-        // ========== 的得地检查 ==========
         function checkDeDeDe(text) {
             const errors = [];
             const patterns = [
@@ -351,6 +620,7 @@
                 errorList.innerHTML = '';
                 correctedOutput.classList.remove('visible');
                 currentCorrected = text;
+                resultTopAd.style.display = 'none';
                 return;
             }
             const typoCount = errors.filter(e=>e.type==='typo').length;
@@ -374,6 +644,7 @@
             correctedOutput.classList.add('visible');
             currentOriginal = text;
             allErrors = [...errors];
+            resultTopAd.style.display = 'block'; // 显示结果区广告
         }
 
         function applySingle(idx, sug) {
@@ -456,7 +727,7 @@
             showToast('示例已加载（“知到”和“那里”都将被精准识别）');
         });
         document.getElementById('clearBtn').addEventListener('click', ()=>{
-            textInput.value=''; updateCharCount(); resultCard.classList.remove('visible');
+            textInput.value=''; updateCharCount(); resultCard.classList.remove('visible'); resultTopAd.style.display = 'none';
         });
         document.getElementById('applyAllBtn').addEventListener('click', ()=>{
             if(!currentCorrected) return;
